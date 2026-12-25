@@ -1186,6 +1186,39 @@ function renderGroupEditorCard(group, isScratchpad) {
         <button class="sm" onclick="duplicateGroup('${group.id}')">❐ Duplicate</button>
         <button class="danger sm" onclick="deleteGroup('${group.id}')">🗑 Delete</button>
       </div>`;
+
+  return `<div class="group-card">
+    <div class="group-card-header">${headerControls}</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:170px;">Dataset / Type</th>
+            <th style="width:190px;">Choice / Group</th>
+            <th>Selected Fields &amp; Values</th>
+            <th style="width:85px;">Qty</th>
+            <th style="width:110px;">Unit Calc</th>
+            <th style="width:120px;">Row Total</th>
+            <th style="width:145px;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>
+    <div class="group-footer">
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button onclick="addRow('${group.id}')">+ Add Choice Row</button>
+        ${!isScratchpad ? `<button onclick="addGroupRow('${group.id}')">+ Add Nested Group</button>` : ''}
+      </div>
+      <div class="totals-summary">
+        <div class="total-block"><span class="total-label">Total Qty</span><span class="total-value">${totals.totalQty}</span></div>
+        <div class="total-block"><span class="total-label">Sum of Unit Calcs</span><span class="total-value money">${formatMoney(totals.totalUnitSum)}</span></div>
+        <div class="total-block"><span class="total-label">Group Total Cost</span><span class="total-value grand money">${formatMoney(totals.grandTotal)}</span></div>
+      </div>
+    </div>
+  </div>`;
+}
+
 function renderNestedSubRows(targetGrp, parentQty, depth, visited) {
   if (!targetGrp || visited.has(targetGrp.id)) return '';
   const nextVisited = new Set(visited);
