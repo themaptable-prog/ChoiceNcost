@@ -1,0 +1,1600 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChoiceNcost</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface-hover: #273549;
+    --border: #334155;
+    --text: #f1f5f9;
+    --text-muted: #94a3b8;
+    --primary: #3b82f6;
+    --primary-hover: #2563eb;
+    --danger: #ef4444;
+    --danger-bg: rgba(239, 68, 68, 0.14);
+    --success: #10b981;
+    --success-bg: rgba(16, 185, 129, 0.14);
+    --accent-bg: #162032;
+    --chip-calc-bg: rgba(59, 130, 246, 0.16);
+    --chip-calc-border: rgba(59, 130, 246, 0.5);
+    --radius: 8px;
+    --shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  }
+  [data-theme="light"] {
+    --bg: #f4f6f9;
+    --surface: #ffffff;
+    --surface-hover: #f1f5f9;
+    --border: #dce1e8;
+    --text: #1e293b;
+    --text-muted: #64748b;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --danger: #dc2626;
+    --danger-bg: #fef2f2;
+    --success: #059669;
+    --success-bg: #ecfdf5;
+    --accent-bg: #f8fafc;
+    --chip-calc-bg: #eff6ff;
+    --chip-calc-border: #93c5fd;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding-bottom: 60px;
+  }
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 20px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: var(--shadow);
+  }
+  .brand { font-size: 1.2rem; font-weight: 800; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .header-filter {
+    flex: 1 1 220px;
+    max-width: 380px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .header-filter input {
+    width: 100%;
+    padding: 7px 12px;
+    border-radius: 99px;
+    background: var(--bg);
+  }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .view-tabs {
+    display: inline-flex;
+    background: var(--bg);
+    padding: 3px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+  }
+  .view-tab {
+    border: none;
+    background: transparent;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .view-tab.active {
+    background: var(--surface);
+    color: var(--primary);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+  }
+  button {
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 500;
+    padding: 7px 13px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  button:hover { background: var(--surface-hover); }
+  button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+  button.primary:hover { background: var(--primary-hover); }
+  button.danger { color: var(--danger); border-color: rgba(239, 68, 68, 0.35); background: var(--danger-bg); }
+  button.danger:hover { filter: brightness(1.1); }
+  button.sm { padding: 4px 10px; font-size: 0.8rem; }
+  input, select {
+    font-family: inherit;
+    font-size: 0.875rem;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--text);
+  }
+  input:focus, select:focus { outline: 2px solid var(--primary); border-color: transparent; }
+  .container { max-width: 1280px; margin: 20px auto; padding: 0 20px; }
+  .groups-ribbon {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+  }
+  .ribbon-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .ribbon-title { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); font-weight: 700; }
+  .group-pills { display: flex; flex-wrap: wrap; gap: 10px; }
+  .group-pill {
+    border: 1px solid var(--border);
+    background: var(--accent-bg);
+    padding: 8px 14px;
+    border-radius: var(--radius);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+  }
+  .group-pill:hover { border-color: var(--primary); }
+  .group-pill.active { border-color: var(--primary); outline: 2px solid var(--primary); }
+  .group-pill-name { font-weight: 600; font-size: 0.92rem; }
+  .group-pill-cost {
+    background: var(--success-bg);
+    color: var(--success);
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 99px;
+    font-size: 0.82rem;
+  }
+  .group-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 22px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .group-card-header {
+    background: var(--accent-bg);
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .group-title-area { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .group-name-input { font-size: 1rem; font-weight: 700; width: 220px; }
+  .badge {
+    font-size: 0.72rem;
+    padding: 2px 8px;
+    border-radius: 99px;
+    background: var(--border);
+    color: var(--text);
+    font-weight: 600;
+  }
+  .table-wrap { overflow-x: auto; padding: 14px 18px; }
+  table { width: 100%; border-collapse: collapse; min-width: 720px; }
+  th {
+    text-align: left;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    padding: 8px 10px;
+    border-bottom: 2px solid var(--border);
+  }
+  td {
+    padding: 10px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  tr:last-child td { border-bottom: none; }
+  .dynamic-fields-grid { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .field-chip {
+    background: var(--accent-bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 9px;
+    display: flex;
+    flex-direction: column;
+    min-width: 100px;
+  }
+  .field-chip.calculated { border-color: var(--chip-calc-border); background: var(--chip-calc-bg); }
+  .field-chip label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 2px;
+  }
+  .field-chip .val { font-size: 0.88rem; font-weight: 600; word-break: break-word; }
+  .calc-tag { color: var(--primary); font-size: 0.62rem; }
+  .qty-input { width: 68px; text-align: center; font-weight: 600; }
+  .money { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .row-total { font-size: 0.95rem; color: var(--text); }
+  .field-config-panel {
+    margin-top: 8px;
+    padding: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.8rem;
+  }
+  .field-config-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    padding: 4px 0;
+    border-bottom: 1px dashed var(--border);
+  }
+  .field-config-row:last-child { border-bottom: none; }
+  .group-footer {
+    background: var(--accent-bg);
+    padding: 12px 18px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+  }
+  .totals-summary { display: flex; flex-wrap: wrap; gap: 22px; align-items: center; }
+  .total-block { display: flex; flex-direction: column; }
+  .total-label { font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; }
+  .total-value { font-size: 1.2rem; font-weight: 800; color: var(--text); }
+  .total-value.grand { color: var(--success); font-size: 1.35rem; }
+  .add-group-bottom {
+    display: flex;
+    justify-content: center;
+    padding: 16px 0 8px;
+  }
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 18px;
+  }
+  .summary-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .summary-card h3 {
+    font-size: 1.1rem;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .summary-item { padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .summary-item:last-child { border-bottom: none; }
+  .summary-item-top { display: flex; justify-content: space-between; font-weight: 600; margin-bottom: 4px; gap: 8px; }
+  .summary-item-details { font-size: 0.82rem; color: var(--text-muted); display: flex; flex-wrap: wrap; gap: 6px; }
+  .summary-detail-tag { background: var(--bg); padding: 2px 7px; border-radius: 4px; }
+  .summary-card-footer {
+    margin-top: 14px;
+    padding-top: 10px;
+    border-top: 2px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 700;
+  }
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.65);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    width: 100%;
+    max-width: 920px;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 25px -5px rgba(0,0,0,0.4);
+  }
+  .modal.sm-modal { max-width: 520px; }
+  .modal-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .modal-body { padding: 18px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+  .modal-footer {
+    padding: 12px 20px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    background: var(--accent-bg);
+    border-radius: 0 0 12px 12px;
+  }
+  .ds-selector-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-box {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    background: var(--accent-bg);
+  }
+  .section-box h4 { margin-bottom: 10px; font-size: 0.92rem; }
+  .inline-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .empty-state { text-align: center; padding: 28px; color: var(--text-muted); font-size: 0.92rem; }
+  .status-msg {
+    font-size: 0.85rem;
+    padding: 8px 12px;
+    border-radius: 6px;
+    background: var(--success-bg);
+    color: var(--success);
+    display: none;
+  }
+  .status-msg.show { display: block; }
+  .status-msg.error { background: var(--danger-bg); color: var(--danger); }
+
+  .summary-filter-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .summary-dropdown { position: relative; display: inline-block; }
+  .summary-dropdown-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    min-width: 240px;
+    max-height: 280px;
+    overflow-y: auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 8px;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .summary-dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.88rem;
+  }
+  .summary-dropdown-item:hover { background: var(--surface-hover); }
+
+  @media print {
+    body { background: #fff !important; color: #000 !important; padding: 0; }
+    header, .groups-ribbon, .modal-backdrop, .add-group-bottom, .summary-filter-bar { display: none !important; }
+    .container { max-width: 100%; margin: 0; padding: 0; }
+    .summary-grid { display: block; }
+    .summary-card {
+      background: #fff !important;
+      color: #000 !important;
+      border: 1px solid #ccc !important;
+      box-shadow: none !important;
+      margin-bottom: 16px;
+      break-inside: avoid;
+    }
+    .summary-card a { color: #1d4ed8 !important; text-decoration: underline !important; }
+    .summary-detail-tag { background: #f1f5f9 !important; color: #1e293b !important; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">🧮 ChoiceNcost</div>
+  <div class="header-filter">
+    <input type="text" id="globalFilterInput" placeholder="Filter fields, values, items, groups..." oninput="setFilter(this.value)">
+  </div>
+  <div class="toolbar">
+    <div class="view-tabs" id="viewTabs">
+      <button class="view-tab active" data-view="all" onclick="setView('all')">All Groups (List)</button>
+      <button class="view-tab" data-view="single" onclick="setView('single')">One at a Time</button>
+      <button class="view-tab" data-view="summary" onclick="setView('summary')">Summary View</button>
+    </div>
+    <button onclick="openDatasetModal()">⚙️ Datasets & Fields</button>
+    <button class="primary" onclick="openShareModal()">📤 Share / Save</button>
+    <button id="themeToggleBtn" onclick="toggleTheme()" title="Toggle Light/Dark Mode">☀️</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="groups-ribbon">
+    <div class="ribbon-header">
+      <span class="ribbon-title">Saved Groups &amp; Total Costs</span>
+      <button class="sm primary" onclick="createNewGroup()">+ New Group</button>
+    </div>
+    <div class="group-pills" id="groupPillsContainer"></div>
+  </div>
+  <div id="workspace"></div>
+</div>
+
+<!-- Datasets & Fields Modal -->
+<div class="modal-backdrop" id="datasetModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Manage Datasets &amp; Custom Fields</h2>
+      <button class="sm" onclick="closeDatasetModal()">✕ Close</button>
+    </div>
+    <div class="modal-body">
+      <div class="ds-selector-bar">
+        <label style="font-weight:600;">Active Dataset:</label>
+        <select id="modalDatasetSelect" onchange="selectModalDataset(this.value)"></select>
+        <input type="text" id="newDatasetName" placeholder="New dataset name...">
+        <button class="primary sm" onclick="addDataset()">+ Add Dataset</button>
+        <button class="danger sm" onclick="deleteCurrentDataset()" style="margin-left:auto;">Delete Dataset</button>
+      </div>
+      <div id="modalDatasetEditor"></div>
+    </div>
+    <div class="modal-footer">
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="sm" onclick="loadDemoData()">✨ Load Demo Data</button>
+        <button class="danger sm" onclick="deleteAllData()">🗑 Delete All Data</button>
+      </div>
+      <button class="primary" onclick="closeDatasetModal()">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- Share / Save Modal -->
+<div class="modal-backdrop" id="shareModal">
+  <div class="modal sm-modal">
+    <div class="modal-header">
+      <h2>Share &amp; Save Project</h2>
+      <button class="sm" onclick="closeShareModal()">✕ Close</button>
+    </div>
+    <div class="modal-body">
+      <div class="section-box">
+        <h4>1. Export / Import Full Project (.json)</h4>
+        <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:10px;">Download a complete editable backup or import one from a colleague.</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="primary sm" onclick="exportProjectJson()">⬇ Export JSON</button>
+          <button class="sm" onclick="document.getElementById('importJsonInput').click()">⬆ Import JSON</button>
+          <input type="file" id="importJsonInput" accept=".json,application/json" style="display:none;" onchange="importProjectJson(event)">
+        </div>
+      </div>
+      <div class="section-box">
+        <h4>2. Shareable Link</h4>
+        <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:10px;">Generates a link with your entire project embedded in the URL hash.</p>
+        <button class="sm" onclick="copyShareLink()">🔗 Copy Shareable Link</button>
+      </div>
+      <div class="section-box">
+        <h4>3. Print / Save as PDF</h4>
+        <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:10px;">Opens the Summary View print dialog so URLs stay clickable hyperlinks in the PDF.</p>
+        <button class="sm" onclick="printSummaryPdf()">🖨 Print / Save as PDF</button>
+      </div>
+      <div id="shareStatus" class="status-msg"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'choicencost_state_v2';
+let filterQuery = '';
+let summaryDropdownOpen = false;
+
+function uid(prefix = 'id') {
+  return prefix + '_' + Math.random().toString(36).slice(2, 9);
+}
+
+function createEmptyState() {
+  return {
+    theme: 'dark',
+    viewMode: 'all',
+    activeGroupId: '',
+    modalDatasetId: '',
+    datasets: [],
+    groups: [],
+    summaryHiddenGroupIds: [],
+    scratchpad: {
+      id: 'scratchpad',
+      name: 'Try-As-You-Go Scratchpad',
+      rows: []
+    }
+  };
+}
+
+function createDemoState() {
+  return {
+    theme: state ? state.theme : 'dark',
+    viewMode: 'all',
+    activeGroupId: 'grp_a',
+    modalDatasetId: 'ds_cloud',
+    datasets: [
+      {
+        id: 'ds_cloud',
+        name: 'Cloud Hosting Plans',
+        fields: [
+          { id: 'f_url', name: 'URL', type: 'url' },
+          { id: 'f_price', name: 'Price', type: 'decimal' },
+          { id: 'f_tier', name: 'Tier', type: 'text' }
+        ],
+        items: [
+          { id: 'item_1', name: 'Starter Node', values: { f_url: 'https://example.com/starter', f_price: 29.50, f_tier: 'Basic' } },
+          { id: 'item_2', name: 'Pro Compute', values: { f_url: 'https://example.com/pro', f_price: 119.00, f_tier: 'Business' } }
+        ]
+      },
+      {
+        id: 'ds_services',
+        name: 'Add-on Services',
+        fields: [
+          { id: 'f_s_url', name: 'URL', type: 'url' },
+          { id: 'f_s_price', name: 'Price', type: 'decimal' }
+        ],
+        items: [
+          { id: 'item_3', name: '24/7 Priority Support', values: { f_s_url: 'https://example.com/support', f_s_price: 150.00 } }
+        ]
+      }
+    ],
+    groups: [
+      {
+        id: 'grp_a',
+        name: 'Choice A - Startup Setup',
+        rows: [
+          { id: 'r_1', rowType: 'item', datasetId: 'ds_cloud', itemId: 'item_1', qty: 2, visibleFields: ['f_url', 'f_price', 'f_tier'], calcFields: ['f_price'], configOpen: false },
+          { id: 'r_2', rowType: 'item', datasetId: 'ds_services', itemId: 'item_3', qty: 1, visibleFields: ['f_s_url', 'f_s_price'], calcFields: ['f_s_price'], configOpen: false }
+        ]
+      },
+      {
+        id: 'grp_b',
+        name: 'Choice B - Combined Bundle',
+        rows: [
+          { id: 'r_3', rowType: 'group', groupId: 'grp_a', qty: 1 }
+        ]
+      }
+    ],
+    scratchpad: { id: 'scratchpad', name: 'Try-As-You-Go Scratchpad', rows: [] }
+  };
+}
+
+function loadInitialState() {
+  try {
+    const hash = window.location.hash || '';
+    if (hash.startsWith('#project=')) {
+      const encoded = hash.slice('#project='.length);
+      const jsonStr = decodeURIComponent(escape(atob(encoded)));
+      const parsed = JSON.parse(jsonStr);
+      if (parsed && typeof parsed === 'object' && Array.isArray(parsed.datasets) && Array.isArray(parsed.groups)) {
+        return parsed;
+      }
+    }
+  } catch (e) {
+    console.warn('Could not load project from URL hash:', e);
+  }
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (parsed && Array.isArray(parsed.datasets) && Array.isArray(parsed.groups)) {
+        return parsed;
+      }
+    }
+  } catch (e) {}
+  return createEmptyState();
+}
+
+let state = loadInitialState();
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+function applyTheme() {
+  const theme = state.theme === 'light' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', theme);
+  const btn = document.getElementById('themeToggleBtn');
+  if (btn) btn.textContent = theme === 'dark' ? '☀️' : '🌙';
+}
+
+function toggleTheme() {
+  state.theme = state.theme === 'dark' ? 'light' : 'dark';
+  saveState();
+  applyTheme();
+}
+
+function ensureDefaultDataset() {
+  if (state.datasets.length === 0) {
+    const ds = {
+      id: uid('ds'),
+      name: 'Dataset1',
+      fields: [
+        { id: uid('f'), name: 'URL', type: 'url' },
+        { id: uid('f'), name: 'Price', type: 'decimal' }
+      ],
+      items: []
+    };
+    state.datasets.push(ds);
+    state.modalDatasetId = ds.id;
+    saveState();
+  }
+  return state.datasets[0];
+}
+
+function getDataset(datasetId) {
+  return state.datasets.find(d => d.id === datasetId) || state.datasets[0] || null;
+}
+
+function getItem(dataset, itemId) {
+  if (!dataset) return null;
+  return dataset.items.find(i => i.id === itemId) || dataset.items[0] || null;
+}
+
+function findGroupById(groupId) {
+  if (groupId === 'scratchpad') return state.scratchpad;
+  return state.groups.find(g => g.id === groupId) || null;
+}
+
+function wouldCreateCycle(parentGroupId, candidateChildGroupId, visited = new Set()) {
+  if (parentGroupId === 'scratchpad') return false;
+  if (parentGroupId === candidateChildGroupId) return true;
+  if (visited.has(candidateChildGroupId)) return false;
+  visited.add(candidateChildGroupId);
+  const grp = state.groups.find(g => g.id === candidateChildGroupId);
+  if (!grp) return false;
+  return grp.rows.some(r => r.rowType === 'group' && r.groupId && wouldCreateCycle(parentGroupId, r.groupId, visited));
+}
+
+function calculateRow(row, visited = new Set()) {
+  const qty = Math.max(0, parseInt(row.qty, 10) || 0);
+  if (row.rowType === 'group') {
+    const targetGrp = state.groups.find(g => g.id === row.groupId);
+    if (!targetGrp || visited.has(targetGrp.id)) return { unitSum: 0, rowTotal: 0 };
+    const nextVisited = new Set(visited);
+    nextVisited.add(targetGrp.id);
+    const subTotals = calculateGroupTotals(targetGrp, nextVisited);
+    return { unitSum: subTotals.grandTotal, rowTotal: subTotals.grandTotal * qty };
+  }
+  const ds = getDataset(row.datasetId);
+  const item = getItem(ds, row.itemId);
+  if (!ds || !item) return { unitSum: 0, rowTotal: 0 };
+  let unitSum = 0;
+  ds.fields.forEach(field => {
+    if ((field.type === 'integer' || field.type === 'decimal') && (row.calcFields || []).includes(field.id)) {
+      const val = parseFloat(item.values[field.id]);
+      if (!isNaN(val)) unitSum += val;
+    }
+  });
+  return { unitSum, rowTotal: unitSum * qty };
+}
+
+function calculateGroupTotals(group, visited = new Set()) {
+  let totalQty = 0, totalUnitSum = 0, grandTotal = 0;
+  if (!group) return { totalQty, totalUnitSum, grandTotal };
+  group.rows.forEach(row => {
+    const qty = Math.max(0, parseInt(row.qty, 10) || 0);
+    const { unitSum, rowTotal } = calculateRow(row, visited);
+    totalQty += qty;
+    totalUnitSum += unitSum;
+    grandTotal += rowTotal;
+  });
+  return { totalQty, totalUnitSum, grandTotal };
+}
+
+function formatMoney(num) {
+  return '$' + Number(num || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function setFilter(val) {
+  filterQuery = (val || '').trim().toLowerCase();
+  renderAll();
+}
+
+function rowMatchesFilter(row, query) {
+  if (!query) return true;
+  if (row.rowType === 'group') {
+    const target = state.groups.find(g => g.id === row.groupId);
+    return target ? target.name.toLowerCase().includes(query) : false;
+  }
+  const ds = getDataset(row.datasetId);
+  if (!ds) return false;
+  if (ds.name.toLowerCase().includes(query)) return true;
+  const item = getItem(ds, row.itemId);
+  if (item && item.name.toLowerCase().includes(query)) return true;
+  return ds.fields.some(f => {
+    if (f.name.toLowerCase().includes(query)) return true;
+    const val = item ? String(item.values[f.id] ?? '') : '';
+    return val.toLowerCase().includes(query);
+  });
+}
+
+function setView(mode) {
+  state.viewMode = mode;
+  saveState();
+  renderAll();
+}
+
+function selectActiveGroup(groupId) {
+  state.activeGroupId = groupId;
+  if (state.viewMode === 'summary') state.viewMode = 'single';
+  saveState();
+  renderAll();
+}
+
+function createNewGroup() {
+  const newGrp = { id: uid('grp'), name: `Group ${state.groups.length + 1}`, rows: [] };
+  state.groups.push(newGrp);
+  state.activeGroupId = newGrp.id;
+  saveState();
+  renderAll();
+}
+
+function saveScratchpadAsGroup() {
+  const nameInput = document.getElementById('scratchpadSaveName');
+  const customName = (nameInput && nameInput.value.trim()) || `Group ${state.groups.length + 1}`;
+  const clonedRows = JSON.parse(JSON.stringify(state.scratchpad.rows)).map(r => ({
+    ...r,
+    id: uid('r'),
+    configOpen: false
+  }));
+  const newGroup = { id: uid('grp'), name: customName, rows: clonedRows };
+  state.groups.push(newGroup);
+  state.activeGroupId = newGroup.id;
+  if (nameInput) nameInput.value = '';
+  saveState();
+  renderAll();
+}
+
+function duplicateGroup(groupId) {
+  const src = state.groups.find(g => g.id === groupId);
+  if (!src) return;
+  const copy = JSON.parse(JSON.stringify(src));
+  copy.id = uid('grp');
+  copy.name = src.name + ' (Copy)';
+  copy.rows.forEach(r => r.id = uid('r'));
+  state.groups.push(copy);
+  state.activeGroupId = copy.id;
+  saveState();
+  renderAll();
+}
+
+function deleteGroup(groupId) {
+  if (!confirm('Delete this saved group?')) return;
+  state.groups = state.groups.filter(g => g.id !== groupId);
+  [...state.groups, state.scratchpad].forEach(g => {
+    g.rows = g.rows.filter(r => !(r.rowType === 'group' && r.groupId === groupId));
+  });
+  state.activeGroupId = state.groups[0]?.id || '';
+  saveState();
+  renderAll();
+}
+
+function renameGroup(groupId, newName) {
+  const grp = findGroupById(groupId);
+  if (!grp) return;
+  grp.name = newName;
+  saveState();
+  renderGroupPills();
+}
+
+function addRow(groupId) {
+  const grp = findGroupById(groupId);
+  if (!grp) return;
+  const ds = ensureDefaultDataset();
+  const item = ds.items[0];
+  grp.rows.push({
+    id: uid('r'),
+    rowType: 'item',
+    datasetId: ds.id,
+    itemId: item ? item.id : '',
+    qty: 1,
+    visibleFields: ds.fields.map(f => f.id),
+    calcFields: ds.fields.filter(f => f.type === 'integer' || f.type === 'decimal').map(f => f.id),
+    configOpen: false
+  });
+  saveState();
+  renderAll();
+}
+
+function addGroupRow(groupId) {
+  const grp = findGroupById(groupId);
+  if (!grp) return;
+  const available = state.groups.filter(g => g.id !== groupId && !wouldCreateCycle(groupId, g.id));
+  if (available.length === 0) {
+    alert('No other groups available to nest without creating a circular reference.');
+    return;
+  }
+  grp.rows.push({
+    id: uid('r'),
+    rowType: 'group',
+    groupId: available[0].id,
+    qty: 1
+  });
+  saveState();
+  renderAll();
+}
+
+function removeRow(groupId, rowId) {
+  const grp = findGroupById(groupId);
+  if (!grp) return;
+  grp.rows = grp.rows.filter(r => r.id !== rowId);
+  saveState();
+  renderAll();
+}
+
+function changeRowDataset(groupId, rowId, newDatasetId) {
+  const grp = findGroupById(groupId);
+  const row = grp?.rows.find(r => r.id === rowId);
+  const ds = getDataset(newDatasetId);
+  if (!row || !ds) return;
+  row.datasetId = ds.id;
+  row.itemId = ds.items[0] ? ds.items[0].id : '';
+  row.visibleFields = ds.fields.map(f => f.id);
+  row.calcFields = ds.fields.filter(f => f.type === 'integer' || f.type === 'decimal').map(f => f.id);
+  saveState();
+  renderAll();
+}
+
+function changeRowItem(groupId, rowId, newItemId) {
+  const grp = findGroupById(groupId);
+  const row = grp?.rows.find(r => r.id === rowId);
+  if (!row) return;
+  row.itemId = newItemId;
+  saveState();
+  renderAll();
+}
+
+function changeRowGroup(groupId, rowId, newTargetGroupId) {
+  const grp = findGroupById(groupId);
+  const row = grp?.rows.find(r => r.id === rowId);
+  if (!row || wouldCreateCycle(groupId, newTargetGroupId)) return;
+  row.groupId = newTargetGroupId;
+  saveState();
+  renderAll();
+}
+
+function changeRowQty(groupId, rowId, newQty) {
+  const grp = findGroupById(groupId);
+  const row = grp?.rows.find(r => r.id === rowId);
+  if (!row) return;
+  row.qty = Math.max(0, parseInt(newQty, 10) || 0);
+  saveState();
+  renderAll();
+}
+
+function toggleRowConfig(groupId, rowId) {
+  const grp = findGroupById(groupId);
+  const row = grp?.rows.find(r => r.id === rowId);
+  if (!row) return;
+  row.configOpen = !row.configOpen;
+  saveState();
+  renderAll();
+}
+
+function toggleRowVisibleField(groupId, rowId, fieldId) {
+  const grp = findGroupById(groupId);
+  const row = grp?.rows.find(r => r.id === rowId);
+  if (!row) return;
+  row.visibleFields = row.visibleFields.includes(fieldId)
+    ? row.visibleFields.filter(id => id !== fieldId)
+    : [...row.visibleFields, fieldId];
+  saveState();
+  renderAll();
+}
+
+function toggleRowCalcField(groupId, rowId, fieldId) {
+  const grp = findGroupById(groupId);
+  const row = grp?.rows.find(r => r.id === rowId);
+  if (!row) return;
+  if (row.calcFields.includes(fieldId)) {
+    row.calcFields = row.calcFields.filter(id => id !== fieldId);
+  } else {
+    row.calcFields.push(fieldId);
+    if (!row.visibleFields.includes(fieldId)) row.visibleFields.push(fieldId);
+  }
+  saveState();
+  renderAll();
+}
+
+function renderAll() {
+  applyTheme();
+  document.querySelectorAll('.view-tab').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.view === state.viewMode);
+  });
+  renderGroupPills();
+  const workspace = document.getElementById('workspace');
+  if (state.viewMode === 'summary') {
+    workspace.innerHTML = renderSummaryView();
+  } else if (state.viewMode === 'single') {
+    const activeGrp = state.groups.find(g => g.id === state.activeGroupId) || state.groups[0];
+    workspace.innerHTML = activeGrp
+      ? renderGroupEditorCard(activeGrp, false)
+      : renderGroupEditorCard(state.scratchpad, true);
+  } else {
+    let html = renderGroupEditorCard(state.scratchpad, true);
+    state.groups.forEach(grp => { html += renderGroupEditorCard(grp, false); });
+    html += `<div class="add-group-bottom"><button class="primary" onclick="createNewGroup()">+ New Group</button></div>`;
+    workspace.innerHTML = html;
+  }
+}
+
+function renderGroupPills() {
+  const container = document.getElementById('groupPillsContainer');
+  if (state.groups.length === 0) {
+    container.innerHTML = `<span style="color:var(--text-muted); font-size:0.88rem;">No saved groups yet. Use the Scratchpad or click "+ New Group".</span>`;
+    return;
+  }
+  container.innerHTML = state.groups.map(grp => {
+    const totals = calculateGroupTotals(grp);
+    const isActive = state.viewMode === 'single' && state.activeGroupId === grp.id;
+    return `<div class="group-pill ${isActive ? 'active' : ''}" onclick="selectActiveGroup('${grp.id}')">
+      <div>
+        <div class="group-pill-name">${escapeHtml(grp.name)}</div>
+        <div style="font-size:0.74rem; color:var(--text-muted);">${grp.rows.length} item(s) &bull; Qty: ${totals.totalQty}</div>
+      </div>
+      <div class="group-pill-cost">${formatMoney(totals.grandTotal)}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderGroupEditorCard(group, isScratchpad) {
+  const totals = calculateGroupTotals(group);
+  const visibleRows = filterQuery
+    ? group.rows.filter(row => rowMatchesFilter(row, filterQuery))
+    : group.rows;
+  const rowsHtml = visibleRows.length === 0
+    ? `<tr><td colspan="7" class="empty-state">${filterQuery ? 'No rows match the current filter.' : 'No choices or nested groups added yet. Use the buttons below to build this group.'}</td></tr>`
+    : visibleRows.map(row => renderTableRow(group.id, row)).join('');
+
+  const headerControls = isScratchpad
+    ? `<div class="group-title-area">
+        <span style="font-weight:700; font-size:1.05rem;">⚡ ${escapeHtml(group.name)}</span>
+        <span class="badge">Live Builder</span>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <input type="text" id="scratchpadSaveName" placeholder="Name (e.g. Choice C)..." style="width:180px;">
+        <button class="primary sm" onclick="saveScratchpadAsGroup()">💾 Save as New Group</button>
+      </div>`
+    : `<div class="group-title-area">
+        <input type="text" class="group-name-input" value="${escapeHtml(group.name)}" onchange="renameGroup('${group.id}', this.value)">
+        <span class="badge">Saved Group</span>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="sm" onclick="duplicateGroup('${group.id}')">❐ Duplicate</button>
+        <button class="danger sm" onclick="deleteGroup('${group.id}')">🗑 Delete</button>
+      </div>`;
+
+  return `<div class="group-card">
+    <div class="group-card-header">${headerControls}</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:170px;">Source / Dataset</th>
+            <th style="width:190px;">Choice / Item</th>
+            <th>Selected Fields &amp; Values</th>
+            <th style="width:85px;">Qty</th>
+            <th style="width:110px;">Unit Calc</th>
+            <th style="width:120px;">Row Total</th>
+            <th style="width:125px;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>
+    <div class="group-footer">
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button onclick="addRow('${group.id}')">+ Add Choice Row</button>
+        <button onclick="addGroupRow('${group.id}')">+ Add Nested Group</button>
+      </div>
+      <div class="totals-summary">
+        <div class="total-block"><span class="total-label">Total Qty</span><span class="total-value">${totals.totalQty}</span></div>
+        <div class="total-block"><span class="total-label">Sum of Unit Calcs</span><span class="total-value money">${formatMoney(totals.totalUnitSum)}</span></div>
+        <div class="total-block"><span class="total-label">Group Total Cost</span><span class="total-value grand money">${formatMoney(totals.grandTotal)}</span></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderTableRow(groupId, row) {
+  if (row.rowType === 'group') {
+    const targetGrp = state.groups.find(g => g.id === row.groupId);
+    const { unitSum, rowTotal } = calculateRow(row);
+    const availableGroups = state.groups.filter(g => g.id !== groupId && !wouldCreateCycle(groupId, g.id));
+    const groupOptions = availableGroups.length === 0
+      ? `<option value="">(No valid groups)</option>`
+      : availableGroups.map(g => `<option value="${g.id}" ${g.id === row.groupId ? 'selected' : ''}>📦 ${escapeHtml(g.name)}</option>`).join('');
+    return `<tr>
+      <td><span class="badge">Nested Group</span></td>
+      <td><select style="width:100%;" onchange="changeRowGroup('${groupId}', '${row.id}', this.value)">${groupOptions}</select></td>
+      <td><div style="font-size:0.85rem; color:var(--text-muted);">${targetGrp ? `${targetGrp.rows.length} item(s) inside &bull; Unit cost: ${formatMoney(unitSum)}` : 'Group not found'}</div></td>
+      <td><input type="number" class="qty-input" min="0" value="${row.qty}" onchange="changeRowQty('${groupId}', '${row.id}', this.value)" onkeyup="changeRowQty('${groupId}', '${row.id}', this.value)"></td>
+      <td class="money">${formatMoney(unitSum)}</td>
+      <td class="money row-total">${formatMoney(rowTotal)}</td>
+      <td><button class="danger sm" onclick="removeRow('${groupId}', '${row.id}')">✕</button></td>
+    </tr>`;
+  }
+
+  const ds = getDataset(row.datasetId);
+  if (!ds) return '';
+  const item = getItem(ds, row.itemId);
+  const { unitSum, rowTotal } = calculateRow(row);
+
+  const datasetOptions = state.datasets.map(d =>
+    `<option value="${d.id}" ${d.id === ds.id ? 'selected' : ''}>${escapeHtml(d.name)}</option>`
+  ).join('');
+
+  const itemOptions = ds.items.length === 0
+    ? `<option value="">(No items in dataset)</option>`
+    : ds.items.map(i => `<option value="${i.id}" ${item && i.id === item.id ? 'selected' : ''}>${escapeHtml(i.name)}</option>`).join('');
+
+  const visibleFieldChips = ds.fields
+    .filter(f => (row.visibleFields || []).includes(f.id))
+    .map(f => {
+      const rawVal = item ? item.values[f.id] : '';
+      const isCalc = (f.type === 'integer' || f.type === 'decimal') && (row.calcFields || []).includes(f.id);
+      const isUrl = f.type === 'url' || f.name.toLowerCase() === 'url';
+      let displayVal = escapeHtml(rawVal);
+      if (f.type === 'decimal' && rawVal !== '' && !isNaN(rawVal)) {
+        displayVal = Number(rawVal).toFixed(2);
+      } else if (isUrl && rawVal) {
+        const href = /^https?:\/\//i.test(rawVal) ? rawVal : 'https://' + rawVal;
+        displayVal = `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" style="color:var(--primary); text-decoration:underline;">${escapeHtml(rawVal)}</a>`;
+      }
+      return `<div class="field-chip ${isCalc ? 'calculated' : ''}">
+        <label><span>${escapeHtml(f.name)}</span>${isCalc ? '<span class="calc-tag">+CALC</span>' : ''}</label>
+        <span class="val">${displayVal !== '' ? displayVal : '—'}</span>
+      </div>`;
+    }).join('');
+
+  const configPanelHtml = row.configOpen ? `<div class="field-config-panel">
+    <div style="font-weight:700; margin-bottom:6px; color:var(--text);">Configure Columns for This Row:</div>
+    ${ds.fields.map(f => {
+      const isVis = (row.visibleFields || []).includes(f.id);
+      const isNumeric = f.type === 'integer' || f.type === 'decimal';
+      const isCalc = isNumeric && (row.calcFields || []).includes(f.id);
+      return `<div class="field-config-row">
+        <span style="min-width:140px; font-weight:600;">${escapeHtml(f.name)} <small style="color:var(--text-muted);">(${f.type})</small></span>
+        <label style="display:inline-flex; align-items:center; gap:4px; cursor:pointer;">
+          <input type="checkbox" ${isVis ? 'checked' : ''} onchange="toggleRowVisibleField('${groupId}', '${row.id}', '${f.id}')"> Show on row
+        </label>
+        ${isNumeric ? `<label style="display:inline-flex; align-items:center; gap:4px; cursor:pointer; color:var(--primary); font-weight:600;">
+          <input type="checkbox" ${isCalc ? 'checked' : ''} onchange="toggleRowCalcField('${groupId}', '${row.id}', '${f.id}')"> Include in calculation
+        </label>` : `<span style="color:var(--text-muted); font-size:0.75rem;">Text/URL (non-calculated)</span>`}
+      </div>`;
+    }).join('')}
+  </div>` : '';
+
+  return `<tr>
+    <td><select style="width:100%;" onchange="changeRowDataset('${groupId}', '${row.id}', this.value)">${datasetOptions}</select></td>
+    <td><select style="width:100%;" onchange="changeRowItem('${groupId}', '${row.id}', this.value)">${itemOptions}</select></td>
+    <td>
+      <div class="dynamic-fields-grid">${visibleFieldChips || '<span style="color:var(--text-muted); font-size:0.85rem;">No fields visible</span>'}</div>
+      ${configPanelHtml}
+    </td>
+    <td><input type="number" class="qty-input" min="0" value="${row.qty}" onchange="changeRowQty('${groupId}', '${row.id}', this.value)" onkeyup="changeRowQty('${groupId}', '${row.id}', this.value)"></td>
+    <td class="money">${formatMoney(unitSum)}</td>
+    <td class="money row-total">${formatMoney(rowTotal)}</td>
+    <td>
+      <div style="display:flex; gap:6px;">
+        <button class="sm" onclick="toggleRowConfig('${groupId}', '${row.id}')">${row.configOpen ? '▲ Done' : '⚙ Fields'}</button>
+        <button class="danger sm" onclick="removeRow('${groupId}', '${row.id}')">✕</button>
+      </div>
+    </td>
+  </tr>`;
+}
+
+function renderSummaryView() {
+  if (state.groups.length === 0) return `<div class="empty-state">No saved groups available.</div>`;
+  const hiddenIds = Array.isArray(state.summaryHiddenGroupIds) ? state.summaryHiddenGroupIds : [];
+  const visibleGroups = state.groups.filter(g => !hiddenIds.includes(g.id));
+
+  const dropdownMenuHtml = summaryDropdownOpen ? `
+    <div class="summary-dropdown-menu" onclick="event.stopPropagation()">
+      <div style="display:flex; gap:6px; padding-bottom:6px; margin-bottom:4px; border-bottom:1px solid var(--border);">
+        <button class="sm" style="flex:1; justify-content:center;" onclick="setAllSummaryGroups(true)">All</button>
+        <button class="sm" style="flex:1; justify-content:center;" onclick="setAllSummaryGroups(false)">None</button>
+      </div>
+      ${state.groups.map(g => {
+        const checked = !hiddenIds.includes(g.id);
+        return `<label class="summary-dropdown-item">
+          <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleSummaryGroup('${g.id}')">
+          <span>${escapeHtml(g.name)}</span>
+        </label>`;
+      }).join('')}
+    </div>` : '';
+
+  const filterBarHtml = `
+    <div class="summary-filter-bar">
+      <div class="summary-dropdown">
+        <button onclick="toggleSummaryDropdown(event)">
+          ☑ Groups in Summary (${visibleGroups.length}/${state.groups.length}) ▾
+        </button>
+        ${dropdownMenuHtml}
+      </div>
+    </div>`;
+
+  if (visibleGroups.length === 0) {
+    return `${filterBarHtml}<div class="empty-state">No groups selected. Use the dropdown above to choose which groups to review.</div>`;
+  }
+
+  return `${filterBarHtml}<div class="summary-grid">
+    ${visibleGroups.map(grp => {
+      const totals = calculateGroupTotals(grp);
+      const itemsHtml = grp.rows.length === 0
+        ? `<div style="color:var(--text-muted); font-size:0.9rem;">No choices in this group.</div>`
+        : grp.rows.map(row => {
+            const { rowTotal } = calculateRow(row);
+            if (row.rowType === 'group') {
+              const targetGrp = state.groups.find(g => g.id === row.groupId);
+              return `<div class="summary-item">
+                <div class="summary-item-top">
+                  <span>${row.qty} &times; 📦 ${escapeHtml(targetGrp ? targetGrp.name : 'Unknown Group')}</span>
+                  <span class="money">${formatMoney(rowTotal)}</span>
+                </div>
+              </div>`;
+            }
+            const ds = getDataset(row.datasetId);
+            const item = getItem(ds, row.itemId);
+            if (!ds || !item) return '';
+            const urlField = ds.fields.find(f => f.type === 'url' || f.name.toLowerCase() === 'url');
+            const rawUrl = urlField ? (item.values[urlField.id] || '').trim() : '';
+            const itemHref = rawUrl ? (/^https?:\/\//i.test(rawUrl) ? rawUrl : 'https://' + rawUrl) : '';
+            const nameHtml = itemHref
+              ? `<a href="${escapeHtml(itemHref)}" target="_blank" rel="noopener noreferrer" style="color:var(--primary); text-decoration:underline;">${escapeHtml(item.name)}</a>`
+              : escapeHtml(item.name);
+            const details = ds.fields
+              .filter(f => (row.visibleFields || []).includes(f.id) && f !== urlField)
+              .map(f => `<span class="summary-detail-tag"><strong>${escapeHtml(f.name)}:</strong> ${escapeHtml(item.values[f.id] ?? '—')}</span>`)
+              .join('');
+            return `<div class="summary-item">
+              <div class="summary-item-top">
+                <span>${row.qty} &times; ${nameHtml} <small style="color:var(--text-muted); font-weight:400;">(${escapeHtml(ds.name)})</small></span>
+                <span class="money">${formatMoney(rowTotal)}</span>
+              </div>
+              <div class="summary-item-details">${details}</div>
+            </div>`;
+          }).join('');
+
+      return `<div class="summary-card">
+        <div>
+          <h3><span>${escapeHtml(grp.name)}</span><span class="badge">${totals.totalQty} items</span></h3>
+          <div>${itemsHtml}</div>
+        </div>
+        <div class="summary-card-footer">
+          <span>Total Group Cost</span>
+          <span class="money" style="color:var(--success); font-size:1.25rem;">${formatMoney(totals.grandTotal)}</span>
+        </div>
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+function toggleSummaryDropdown(event) {
+  if (event) event.stopPropagation();
+  summaryDropdownOpen = !summaryDropdownOpen;
+  renderAll();
+}
+
+function toggleSummaryGroup(groupId) {
+  if (!Array.isArray(state.summaryHiddenGroupIds)) state.summaryHiddenGroupIds = [];
+  if (state.summaryHiddenGroupIds.includes(groupId)) {
+    state.summaryHiddenGroupIds = state.summaryHiddenGroupIds.filter(id => id !== groupId);
+  } else {
+    state.summaryHiddenGroupIds.push(groupId);
+  }
+  saveState();
+  renderAll();
+}
+
+function setAllSummaryGroups(showAll) {
+  state.summaryHiddenGroupIds = showAll ? [] : state.groups.map(g => g.id);
+  saveState();
+  renderAll();
+}
+
+document.addEventListener('click', () => {
+  if (summaryDropdownOpen) {
+    summaryDropdownOpen = false;
+    renderAll();
+  }
+});
+
+// --- Dataset Modal ---
+function openDatasetModal() {
+  ensureDefaultDataset();
+  if (!state.datasets.find(d => d.id === state.modalDatasetId)) {
+    state.modalDatasetId = state.datasets[0]?.id || '';
+  }
+  document.getElementById('datasetModal').classList.add('open');
+  renderDatasetModal();
+}
+
+function closeDatasetModal() {
+  document.getElementById('datasetModal').classList.remove('open');
+  saveState();
+  renderAll();
+}
+
+function selectModalDataset(dsId) {
+  state.modalDatasetId = dsId;
+  renderDatasetModal();
+}
+
+function addDataset() {
+  const input = document.getElementById('newDatasetName');
+  const name = (input.value || '').trim() || `Dataset${state.datasets.length + 1}`;
+  const newDs = {
+    id: uid('ds'),
+    name,
+    fields: [
+      { id: uid('f'), name: 'URL', type: 'url' },
+      { id: uid('f'), name: 'Price', type: 'decimal' }
+    ],
+    items: []
+  };
+  state.datasets.push(newDs);
+  state.modalDatasetId = newDs.id;
+  input.value = '';
+  saveState();
+  renderDatasetModal();
+}
+
+function renameCurrentDataset(newName) {
+  const ds = getDataset(state.modalDatasetId);
+  if (!ds) return;
+  const trimmed = (newName || '').trim();
+  if (!trimmed) return;
+  ds.name = trimmed;
+  saveState();
+  const select = document.getElementById('modalDatasetSelect');
+  if (select) {
+    const opt = Array.from(select.options).find(o => o.value === ds.id);
+    if (opt) opt.textContent = ds.name;
+  }
+  const hFields = document.getElementById('dsFieldsHeading');
+  if (hFields) hFields.textContent = `1. Custom Fields for "${ds.name}"`;
+  const hItems = document.getElementById('dsItemsHeading');
+  if (hItems) hItems.textContent = `2. Items in "${ds.name}"`;
+  renderAll();
+}
+
+function deleteCurrentDataset() {
+  if (state.datasets.length === 0) return;
+  if (!confirm('Delete this dataset and all its items?')) return;
+  state.datasets = state.datasets.filter(d => d.id !== state.modalDatasetId);
+  state.modalDatasetId = state.datasets[0]?.id || '';
+  saveState();
+  renderDatasetModal();
+}
+
+function loadDemoData() {
+  if (!confirm('Load demo datasets and groups? This will replace your current data.')) return;
+  state = createDemoState();
+  saveState();
+  renderDatasetModal();
+  renderAll();
+}
+
+function deleteAllData() {
+  if (!confirm('Delete ALL datasets, items, and groups? This cannot be undone.')) return;
+  state = createEmptyState();
+  saveState();
+  closeDatasetModal();
+}
+
+function addFieldToDataset() {
+  const ds = getDataset(state.modalDatasetId);
+  if (!ds) return;
+  const nameEl = document.getElementById('newFieldName');
+  const typeEl = document.getElementById('newFieldType');
+  const name = nameEl.value.trim();
+  const type = typeEl.value;
+  if (!name) return;
+  const newField = { id: uid('f'), name, type };
+  ds.fields.push(newField);
+  ds.items.forEach(item => { item.values[newField.id] = (type === 'integer' || type === 'decimal') ? 0 : ''; });
+  [...state.groups, state.scratchpad].forEach(g => {
+    g.rows.forEach(r => {
+      if (r.rowType === 'item' && r.datasetId === ds.id) {
+        r.visibleFields = r.visibleFields || [];
+        r.calcFields = r.calcFields || [];
+        r.visibleFields.push(newField.id);
+        if (type === 'integer' || type === 'decimal') r.calcFields.push(newField.id);
+      }
+    });
+  });
+  nameEl.value = '';
+  saveState();
+  renderDatasetModal();
+}
+
+function removeFieldFromDataset(fieldId) {
+  const ds = getDataset(state.modalDatasetId);
+  if (!ds) return;
+  ds.fields = ds.fields.filter(f => f.id !== fieldId);
+  ds.items.forEach(item => delete item.values[fieldId]);
+  saveState();
+  renderDatasetModal();
+}
+
+function addItemToDataset() {
+  const ds = getDataset(state.modalDatasetId);
+  if (!ds) return;
+  const nameEl = document.getElementById('newItemName');
+  const name = nameEl.value.trim();
+  if (!name) return;
+  const values = {};
+  ds.fields.forEach(f => {
+    const input = document.getElementById('newItemField_' + f.id);
+    if (!input) return;
+    if (f.type === 'integer') values[f.id] = parseInt(input.value, 10) || 0;
+    else if (f.type === 'decimal') values[f.id] = parseFloat(input.value) || 0;
+    else values[f.id] = input.value;
+  });
+  ds.items.push({ id: uid('item'), name, values });
+  saveState();
+  renderDatasetModal();
+}
+
+function updateDatasetItemValue(itemId, fieldId, type, rawValue) {
+  const ds = getDataset(state.modalDatasetId);
+  const item = ds?.items.find(i => i.id === itemId);
+  if (!item) return;
+  if (type === 'integer') item.values[fieldId] = parseInt(rawValue, 10) || 0;
+  else if (type === 'decimal') item.values[fieldId] = parseFloat(rawValue) || 0;
+  else item.values[fieldId] = rawValue;
+  saveState();
+}
+
+function updateDatasetItemName(itemId, newName) {
+  const ds = getDataset(state.modalDatasetId);
+  const item = ds?.items.find(i => i.id === itemId);
+  if (!item) return;
+  item.name = newName;
+  saveState();
+}
+
+function removeItemFromDataset(itemId) {
+  const ds = getDataset(state.modalDatasetId);
+  if (!ds) return;
+  ds.items = ds.items.filter(i => i.id !== itemId);
+  saveState();
+  renderDatasetModal();
+}
+
+function renderDatasetModal() {
+  const select = document.getElementById('modalDatasetSelect');
+  select.innerHTML = state.datasets.length === 0
+    ? `<option value="">(No datasets)</option>`
+    : state.datasets.map(d => `<option value="${d.id}" ${d.id === state.modalDatasetId ? 'selected' : ''}>${escapeHtml(d.name)}</option>`).join('');
+  const ds = getDataset(state.modalDatasetId);
+  const editor = document.getElementById('modalDatasetEditor');
+  if (!ds) {
+    editor.innerHTML = `<div class="empty-state">No datasets yet. Add one above or load demo data.</div>`;
+    return;
+  }
+
+  const fieldsListHtml = ds.fields.map(f =>
+    `<span style="display:inline-flex; align-items:center; gap:6px; background:var(--surface); border:1px solid var(--border); padding:4px 10px; border-radius:6px; font-size:0.85rem;">
+      <strong>${escapeHtml(f.name)}</strong> <span class="badge">${f.type}</span>
+      <button class="danger sm" style="padding:1px 6px;" onclick="removeFieldFromDataset('${f.id}')">✕</button>
+    </span>`
+  ).join('');
+
+  const newItemInputs = ds.fields.map(f => {
+    const inputType = (f.type === 'integer' || f.type === 'decimal') ? 'number' : 'text';
+    const step = f.type === 'integer' ? '1' : (f.type === 'decimal' ? '0.01' : '');
+    return `<div style="display:flex; flex-direction:column;">
+      <label style="font-size:0.75rem; font-weight:600; color:var(--text-muted);">${escapeHtml(f.name)} (${f.type})</label>
+      <input type="${inputType}" ${step ? `step="${step}"` : ''} id="newItemField_${f.id}" placeholder="${escapeHtml(f.name)}" style="width:140px;">
+    </div>`;
+  }).join('');
+
+  const existingItemsRows = ds.items.length === 0
+    ? `<tr><td colspan="${ds.fields.length + 2}" style="text-align:center; color:var(--text-muted);">No items in this dataset yet.</td></tr>`
+    : ds.items.map(item => `<tr>
+        <td><input type="text" value="${escapeHtml(item.name)}" onchange="updateDatasetItemName('${item.id}', this.value)" style="width:150px; font-weight:600;"></td>
+        ${ds.fields.map(f => {
+          const val = item.values[f.id] ?? '';
+          const inputType = (f.type === 'integer' || f.type === 'decimal') ? 'number' : 'text';
+          const step = f.type === 'integer' ? '1' : (f.type === 'decimal' ? '0.01' : '');
+          return `<td><input type="${inputType}" ${step ? `step="${step}"` : ''} value="${escapeHtml(val)}" onchange="updateDatasetItemValue('${item.id}', '${f.id}', '${f.type}', this.value)" style="width:130px;"></td>`;
+        }).join('')}
+        <td><button class="danger sm" onclick="removeItemFromDataset('${item.id}')">✕</button></td>
+      </tr>`).join('');
+
+  editor.innerHTML = `
+    <div class="section-box">
+      <div class="inline-form" style="margin-bottom:0;">
+        <label style="font-weight:600; font-size:0.88rem;">Dataset Name:</label>
+        <input type="text" value="${escapeHtml(ds.name)}" oninput="renameCurrentDataset(this.value)" placeholder="Dataset name..." style="flex:1; min-width:200px; font-weight:600;">
+      </div>
+    </div>
+
+    <div class="section-box">
+      <h4 id="dsFieldsHeading">1. Custom Fields for "${escapeHtml(ds.name)}"</h4>
+      <div class="inline-form">
+        <input type="text" id="newFieldName" placeholder="Field name (e.g. URL, Notes)...">
+        <select id="newFieldType">
+          <option value="decimal" selected>Decimal (Price / Float)</option>
+          <option value="integer">Integer (Whole Number)</option>
+          <option value="url">URL (Link)</option>
+          <option value="text">Text</option>
+        </select>
+        <button class="primary sm" onclick="addFieldToDataset()">+ Add Field</button>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px;">${fieldsListHtml || 'No custom fields defined.'}</div>
+    </div>
+
+    <div class="section-box">
+      <h4 id="dsItemsHeading">2. Items in "${escapeHtml(ds.name)}"</h4>
+      <div class="inline-form" style="align-items:flex-end; background:var(--surface); padding:10px; border-radius:6px; border:1px solid var(--border);">
+        <div style="display:flex; flex-direction:column;">
+          <label style="font-size:0.75rem; font-weight:600; color:var(--text-muted);">Name</label>
+          <input type="text" id="newItemName" placeholder="Item name" style="width:150px;">
+        </div>
+        ${newItemInputs}
+        <button class="primary sm" onclick="addItemToDataset()">+ Add Item</button>
+      </div>
+      <div style="overflow-x:auto; background:var(--surface); border:1px solid var(--border); border-radius:6px;">
+        <table style="min-width:500px;">
+          <thead>
+            <tr>
+              <th>Name</th>
+              ${ds.fields.map(f => `<th>${escapeHtml(f.name)} <small>(${f.type})</small></th>`).join('')}
+              <th style="width:50px;"></th>
+            </tr>
+          </thead>
+          <tbody>${existingItemsRows}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+// --- Share / Save Modal ---
+function openShareModal() {
+  document.getElementById('shareModal').classList.add('open');
+  const status = document.getElementById('shareStatus');
+  if (status) status.className = 'status-msg';
+}
+
+function closeShareModal() {
+  document.getElementById('shareModal').classList.remove('open');
+}
+
+function showShareStatus(msg, isError = false) {
+  const el = document.getElementById('shareStatus');
+  if (!el) return;
+  el.textContent = msg;
+  el.className = 'status-msg show' + (isError ? ' error' : '');
+}
+
+function exportProjectJson() {
+  try {
+    const dataStr = JSON.stringify(state, null, 2);
+    const blob = new Blob([dataStr], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'choicencost-project.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showShareStatus('Exported choicencost-project.json');
+  } catch (e) {
+    showShareStatus('Failed to export JSON.', true);
+  }
+}
+
+function importProjectJson(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      if (!parsed || !Array.isArray(parsed.datasets) || !Array.isArray(parsed.groups)) {
+        throw new Error('Invalid format');
+      }
+      state = parsed;
+      saveState();
+      renderAll();
+      showShareStatus('Project imported successfully!');
+    } catch (err) {
+      showShareStatus('Invalid JSON file.', true);
+    }
+    event.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+function copyShareLink() {
+  try {
+    const jsonStr = JSON.stringify(state);
+    const encoded = btoa(unescape(encodeURIComponent(jsonStr)));
+    const shareUrl = window.location.origin + window.location.pathname + '#project=' + encoded;
+    const temp = document.createElement('textarea');
+    temp.value = shareUrl;
+    document.body.appendChild(temp);
+    temp.select();
+    document.execCommand('copy');
+    temp.remove();
+    showShareStatus('Shareable link copied to clipboard!');
+  } catch (e) {
+    showShareStatus('Could not copy shareable link.', true);
+  }
+}
+
+function printSummaryPdf() {
+  closeShareModal();
+  state.viewMode = 'summary';
+  renderAll();
+  setTimeout(() => window.print(), 100);
+}
+
+renderAll();
+</script>
+</body>
+</html>
