@@ -423,6 +423,68 @@
   }
   .summary-dropdown-item:hover { background: var(--surface-hover); }
 
+  .nested-sub-row td {
+    background: var(--accent-bg);
+    border-bottom: 1px dashed var(--border);
+  }
+  .nested-sub-row.nested-header td {
+    background: rgba(59, 130, 246, 0.08);
+    font-weight: 600;
+  }
+  .nested-indent {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .fav-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    padding: 2px 6px;
+    font-size: 1.05rem;
+    line-height: 1;
+    color: var(--text-muted);
+    cursor: pointer;
+    border-radius: 6px;
+  }
+  .fav-btn:hover { background: var(--surface-hover); color: #f59e0b; }
+  .fav-btn.active { color: #f59e0b; }
+  .rating-stars {
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+    font-size: 0.9rem;
+  }
+  .rating-star {
+    cursor: pointer;
+    color: var(--border);
+    padding: 0 1px;
+    user-select: none;
+  }
+  .rating-star.filled { color: #f59e0b; }
+  .rating-star:hover { color: #fbbf24; }
+  .reorder-btns {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .reorder-btns button {
+    padding: 1px 5px;
+    font-size: 0.65rem;
+    line-height: 1;
+  }
+  .summary-nested-header {
+    font-weight: 600;
+    padding: 6px 0 4px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .summary-nested-lines {
+    margin-left: 16px;
+    padding-left: 10px;
+    border-left: 2px solid var(--border);
+  }
+
   @media print {
     body { background: #fff !important; color: #000 !important; padding: 0; }
     header, .groups-ribbon, .modal-backdrop, .add-group-bottom, .summary-filter-bar { display: none !important; }
@@ -464,7 +526,17 @@
   <div class="groups-ribbon">
     <div class="ribbon-header">
       <span class="ribbon-title">Saved Groups &amp; Total Costs</span>
-      <button class="sm primary" onclick="createNewGroup()">+ New Group</button>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <select id="groupSortSelect" onchange="setGroupSort(this.value)" title="Sort groups" style="padding:4px 8px; font-size:0.8rem;">
+          <option value="manual">Order: Manual</option>
+          <option value="favourite">Sort: Favourites First</option>
+          <option value="rating_desc">Sort: Highest Rated</option>
+          <option value="cost_asc">Sort: Lowest Cost</option>
+          <option value="cost_desc">Sort: Highest Cost</option>
+          <option value="name_asc">Sort: Name (A–Z)</option>
+        </select>
+        <button class="sm primary" onclick="createNewGroup()">+ New Group</button>
+      </div>
     </div>
     <div class="group-pills" id="groupPillsContainer"></div>
   </div>
@@ -543,6 +615,7 @@ function createEmptyState() {
   return {
     theme: 'dark',
     viewMode: 'all',
+    groupSort: 'manual',
     activeGroupId: '',
     modalDatasetId: '',
     datasets: [],
@@ -781,11 +854,91 @@ function selectActiveGroup(groupId) {
 }
 
 function createNewGroup() {
-  const newGrp = { id: uid('grp'), name: `Group ${state.groups.length + 1}`, rows: [] };
+  const newGrp = { id: uid('grp'), name: `Group ${state.groups.length + 1}`, rows: [], favourite: false, rating: 0 };
   state.groups.push(newGrp);
   state.activeGroupId = newGrp.id;
   saveState();
   renderAll();
+}
+
+function setGroupSort(sortMode) {
+  state.groupSort = sortMode;
+  saveState();
+  renderAll();
+}
+
+function getSortedGroups() {
+  const groups = [...state.groups];
+  const sortMode = state.groupSort || 'manual';
+  if (sortMode === 'favourite') {
+    groups.sort((a, b) => (b.favourite ? 1 : 0) - (a.favourite ? 1 : 0) || (b.rating || 0) - (a.rating || 0));
+  } else if (sortMode === 'rating_desc') {
+    groups.sort((a, b) => (b.rating || 0) - (a.rating || 0) || (b.favourite ? 1 : 0) - (a.favourite ? 1 : 0));
+  } else if (sortMode === 'cost_asc') {
+    groups.sort((a, b) => calculateGroupTotals(a).grandTotal - calculateGroupTotals(b).grandTotal);
+  } else if (sortMode === 'cost_desc') {
+    groups.sort((a, b) => calculateGroupTotals(b).grandTotal - calculateGroupTotals(a).grandTotal);
+  } else if (sortMode === 'name_asc') {
+    groups.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+  }
+  return groups;
+}
+
+function toggleGroupFavourite(groupId) {
+  const grp = state.groups.find(g => g.id === groupId);
+  if (!grp) return;
+  grp.favourite = !grp.favourite;
+  saveState();
+  renderAll();
+}
+
+function setGroupRating(groupId, rating) {
+  const grp = state.groups.find(g => g.id === groupId);
+  if (!grp) return;
+  grp.rating = grp.rating === rating ? 0 : rating;
+  saveState();
+  renderAll();
+}
+
+function moveGroup(groupId, direction) {
+  const idx = state.groups.findIndex(g => g.id === groupId);
+  const targetIdx = idx + direction;
+  if (idx < 0 || targetIdx < 0 || targetIdx >= state.groups.length) return;
+  const [moved] = state.groups.splice(idx, 1);
+  state.groups.splice(targetIdx, 0, moved);
+  state.groupSort = 'manual';
+  saveState();
+  renderAll();
+}
+
+function moveRow(groupId, rowId, direction) {
+  const grp = findGroupById(groupId);
+  if (!grp) return;
+  const idx = grp.rows.findIndex(r => r.id === rowId);
+  const targetIdx = idx + direction;
+  if (idx < 0 || targetIdx < 0 || targetIdx >= grp.rows.length) return;
+  const [moved] = grp.rows.splice(idx, 1);
+  grp.rows.splice(targetIdx, 0, moved);
+  saveState();
+  renderAll();
+}
+
+function toggleNestedExpanded(groupId, rowId) {
+  const grp = findGroupById(groupId);
+  const row = grp?.rows.find(r => r.id === rowId);
+  if (!row) return;
+  row.expanded = row.expanded === false ? true : false;
+  saveState();
+  renderAll();
+}
+
+function renderRatingStars(groupId, rating) {
+  const r = Number(rating || 0);
+  return `<span class="rating-stars" title="Rate group (click same star to clear)">
+    ${[1, 2, 3, 4, 5].map(n =>
+      `<span class="rating-star ${n <= r ? 'filled' : ''}" onclick="event.stopPropagation(); setGroupRating('${groupId}', ${n})">★</span>`
+    ).join('')}
+  </span>`;
 }
 
 function saveScratchpadAsGroup() {
@@ -957,21 +1110,24 @@ function toggleRowCalcField(groupId, rowId, fieldId) {
 
 function renderAll() {
   applyTheme();
+  const sortSel = document.getElementById('groupSortSelect');
+  if (sortSel) sortSel.value = state.groupSort || 'manual';
   document.querySelectorAll('.view-tab').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.view === state.viewMode);
   });
   renderGroupPills();
   const workspace = document.getElementById('workspace');
+  const sortedGroups = getSortedGroups();
   if (state.viewMode === 'summary') {
     workspace.innerHTML = renderSummaryView();
   } else if (state.viewMode === 'single') {
-    const activeGrp = state.groups.find(g => g.id === state.activeGroupId) || state.groups[0];
+    const activeGrp = state.groups.find(g => g.id === state.activeGroupId) || sortedGroups[0];
     workspace.innerHTML = activeGrp
       ? renderGroupEditorCard(activeGrp, false)
       : renderGroupEditorCard(state.scratchpad, true);
   } else {
     let html = renderGroupEditorCard(state.scratchpad, true);
-    state.groups.forEach(grp => { html += renderGroupEditorCard(grp, false); });
+    sortedGroups.forEach(grp => { html += renderGroupEditorCard(grp, false); });
     html += `<div class="add-group-bottom"><button class="primary" onclick="createNewGroup()">+ New Group</button></div>`;
     workspace.innerHTML = html;
   }
@@ -979,17 +1135,20 @@ function renderAll() {
 
 function renderGroupPills() {
   const container = document.getElementById('groupPillsContainer');
-  if (state.groups.length === 0) {
+  const sortedGroups = getSortedGroups();
+  if (sortedGroups.length === 0) {
     container.innerHTML = `<span style="color:var(--text-muted); font-size:0.88rem;">No saved groups yet. Use the Scratchpad or click "+ New Group".</span>`;
     return;
   }
-  container.innerHTML = state.groups.map(grp => {
+  container.innerHTML = sortedGroups.map(grp => {
     const totals = calculateGroupTotals(grp);
     const isActive = state.viewMode === 'single' && state.activeGroupId === grp.id;
+    const favMark = grp.favourite ? '<span style="color:#f59e0b; margin-right:4px;">★</span>' : '';
+    const ratingText = grp.rating ? ` &bull; ${grp.rating}/5★` : '';
     return `<div class="group-pill ${isActive ? 'active' : ''}" onclick="selectActiveGroup('${grp.id}')">
       <div>
-        <div class="group-pill-name">${escapeHtml(grp.name)}</div>
-        <div style="font-size:0.74rem; color:var(--text-muted);">${grp.rows.length} item(s) &bull; Qty: ${totals.totalQty}</div>
+        <div class="group-pill-name">${favMark}${escapeHtml(grp.name)}</div>
+        <div style="font-size:0.74rem; color:var(--text-muted);">${grp.rows.length} item(s) &bull; Qty: ${totals.totalQty}${ratingText}</div>
       </div>
       <div class="group-pill-cost">${formatMoney(totals.grandTotal)}</div>
     </div>`;
@@ -1005,6 +1164,7 @@ function renderGroupEditorCard(group, isScratchpad) {
     ? `<tr><td colspan="7" class="empty-state">${filterQuery ? 'No rows match the current filter.' : 'No choices or nested groups added yet. Use the buttons below to build this group.'}</td></tr>`
     : visibleRows.map(row => renderTableRow(group.id, row)).join('');
 
+  const groupIdx = state.groups.findIndex(g => g.id === group.id);
   const headerControls = isScratchpad
     ? `<div class="group-title-area">
         <span style="font-weight:700; font-size:1.05rem;">⚡ ${escapeHtml(group.name)}</span>
@@ -1015,47 +1175,69 @@ function renderGroupEditorCard(group, isScratchpad) {
         <button class="primary sm" onclick="saveScratchpadAsGroup()">💾 Save as New Group</button>
       </div>`
     : `<div class="group-title-area">
+        <button class="fav-btn ${group.favourite ? 'active' : ''}" onclick="toggleGroupFavourite('${group.id}')" title="${group.favourite ? 'Unfavourite' : 'Mark as favourite'}">${group.favourite ? '★' : '☆'}</button>
         <input type="text" class="group-name-input" value="${escapeHtml(group.name)}" onchange="renameGroup('${group.id}', this.value)">
+        ${renderRatingStars(group.id, group.rating)}
         <span class="badge">Saved Group</span>
       </div>
-      <div style="display:flex; gap:8px;">
+      <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+        <button class="sm" onclick="moveGroup('${group.id}', -1)" ${groupIdx <= 0 ? 'disabled' : ''} title="Move group up">↑</button>
+        <button class="sm" onclick="moveGroup('${group.id}', 1)" ${groupIdx >= state.groups.length - 1 ? 'disabled' : ''} title="Move group down">↓</button>
         <button class="sm" onclick="duplicateGroup('${group.id}')">❐ Duplicate</button>
         <button class="danger sm" onclick="deleteGroup('${group.id}')">🗑 Delete</button>
       </div>`;
-
-  return `<div class="group-card">
-    <div class="group-card-header">${headerControls}</div>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th style="width:170px;">Source / Dataset</th>
-            <th style="width:190px;">Choice / Item</th>
-            <th>Selected Fields &amp; Values</th>
-            <th style="width:85px;">Qty</th>
-            <th style="width:110px;">Unit Calc</th>
-            <th style="width:120px;">Row Total</th>
-            <th style="width:125px;">Actions</th>
-          </tr>
-        </thead>
-        <tbody>${rowsHtml}</tbody>
-      </table>
-    </div>
-    <div class="group-footer">
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button onclick="addRow('${group.id}')">+ Add Choice Row</button>
-        <button onclick="addGroupRow('${group.id}')">+ Add Nested Group</button>
-      </div>
-      <div class="totals-summary">
-        <div class="total-block"><span class="total-label">Total Qty</span><span class="total-value">${totals.totalQty}</span></div>
-        <div class="total-block"><span class="total-label">Sum of Unit Calcs</span><span class="total-value money">${formatMoney(totals.totalUnitSum)}</span></div>
-        <div class="total-block"><span class="total-label">Group Total Cost</span><span class="total-value grand money">${formatMoney(totals.grandTotal)}</span></div>
-      </div>
-    </div>
-  </div>`;
+function renderNestedSubRows(targetGrp, parentQty, depth, visited) {
+  if (!targetGrp || visited.has(targetGrp.id)) return '';
+  const nextVisited = new Set(visited);
+  nextVisited.add(targetGrp.id);
+  const indentPx = depth * 22;
+  return targetGrp.rows.map(subRow => {
+    const subQty = Math.max(0, parseInt(subRow.qty, 10) || 0);
+    const { unitSum, rowTotal } = calculateRow(subRow, nextVisited);
+    if (subRow.rowType === 'group') {
+      const childGrp = state.groups.find(g => g.id === subRow.groupId);
+      const childHeader = `<tr class="nested-sub-row nested-header">
+        <td colspan="3">
+          <div class="nested-indent" style="padding-left:${indentPx}px;">
+            <span>📦 ${escapeHtml(childGrp ? childGrp.name : 'Unknown Group')}</span>
+            <span class="badge">&times;${subQty} included</span>
+          </div>
+        </td>
+        <td style="text-align:center;">${subQty}</td>
+        <td class="money">${formatMoney(unitSum)}</td>
+        <td class="money">${formatMoney(rowTotal)}</td>
+        <td><span style="font-size:0.75rem; color:var(--text-muted);">Sub-group</span></td>
+      </tr>`;
+      return childHeader + renderNestedSubRows(childGrp, parentQty * subQty, depth + 1, nextVisited);
+    }
+    const ds = getDataset(subRow.datasetId);
+    const item = getItem(ds, subRow.itemId);
+    if (!ds || !item) return '';
+    return `<tr class="nested-sub-row">
+      <td colspan="2">
+        <div class="nested-indent" style="padding-left:${indentPx}px;">
+          <span style="color:var(--text-muted);">↳</span>
+          <span><strong>${escapeHtml(item.name)}</strong> <small style="color:var(--text-muted);">(${escapeHtml(ds.name)})</small></span>
+        </div>
+      </td>
+      <td><span style="font-size:0.82rem; color:var(--text-muted);">Included in ${escapeHtml(targetGrp.name)}</span></td>
+      <td style="text-align:center;">${subQty}</td>
+      <td class="money">${formatMoney(unitSum)}</td>
+      <td class="money">${formatMoney(rowTotal)}</td>
+      <td></td>
+    </tr>`;
+  }).join('');
 }
 
 function renderTableRow(groupId, row) {
+  const grp = findGroupById(groupId);
+  const rowIdx = grp ? grp.rows.findIndex(r => r.id === row.id) : -1;
+  const rowCount = grp ? grp.rows.length : 0;
+  const reorderHtml = `<span class="reorder-btns">
+    <button onclick="moveRow('${groupId}', '${row.id}', -1)" ${rowIdx <= 0 ? 'disabled' : ''} title="Move line up">▲</button>
+    <button onclick="moveRow('${groupId}', '${row.id}', 1)" ${rowIdx >= rowCount - 1 ? 'disabled' : ''} title="Move line down">▼</button>
+  </span>`;
+
   if (row.rowType === 'group') {
     const targetGrp = state.groups.find(g => g.id === row.groupId);
     const { unitSum, rowTotal } = calculateRow(row);
@@ -1063,15 +1245,29 @@ function renderTableRow(groupId, row) {
     const groupOptions = availableGroups.length === 0
       ? `<option value="">(No valid groups)</option>`
       : availableGroups.map(g => `<option value="${g.id}" ${g.id === row.groupId ? 'selected' : ''}>📦 ${escapeHtml(g.name)}</option>`).join('');
-    return `<tr>
-      <td><span class="badge">Nested Group</span></td>
+    const isExpanded = row.expanded !== false;
+    const subRowsHtml = (isExpanded && targetGrp)
+      ? renderNestedSubRows(targetGrp, Math.max(0, parseInt(row.qty, 10) || 0), 1, new Set([groupId]))
+      : '';
+    return `<tr class="nested-sub-row nested-header">
+      <td>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <button class="sm" onclick="toggleNestedExpanded('${groupId}', '${row.id}')" title="${isExpanded ? 'Collapse lines' : 'Expand lines'}">${isExpanded ? '▾' : '▸'}</button>
+          <span class="badge">Nested Group</span>
+        </div>
+      </td>
       <td><select style="width:100%;" onchange="changeRowGroup('${groupId}', '${row.id}', this.value)">${groupOptions}</select></td>
-      <td><div style="font-size:0.85rem; color:var(--text-muted);">${targetGrp ? `${targetGrp.rows.length} item(s) inside &bull; Unit cost: ${formatMoney(unitSum)}` : 'Group not found'}</div></td>
+      <td><div style="font-size:0.85rem; color:var(--text-muted);">${targetGrp ? `${targetGrp.rows.length} line(s) &bull; Included &times;${row.qty} &bull; Unit: ${formatMoney(unitSum)}` : 'Group not found'}</div></td>
       <td><input type="number" class="qty-input" min="0" value="${row.qty}" onchange="changeRowQty('${groupId}', '${row.id}', this.value)" onkeyup="changeRowQty('${groupId}', '${row.id}', this.value)"></td>
       <td class="money">${formatMoney(unitSum)}</td>
       <td class="money row-total">${formatMoney(rowTotal)}</td>
-      <td><button class="danger sm" onclick="removeRow('${groupId}', '${row.id}')">✕</button></td>
-    </tr>`;
+      <td>
+        <div style="display:flex; gap:6px; align-items:center;">
+          ${reorderHtml}
+          <button class="danger sm" onclick="removeRow('${groupId}', '${row.id}')">✕</button>
+        </div>
+      </td>
+    </tr>${subRowsHtml}`;
   }
 
   const ds = getDataset(row.datasetId);
@@ -1135,7 +1331,8 @@ function renderTableRow(groupId, row) {
     <td class="money">${formatMoney(unitSum)}</td>
     <td class="money row-total">${formatMoney(rowTotal)}</td>
     <td>
-      <div style="display:flex; gap:6px;">
+      <div style="display:flex; gap:6px; align-items:center;">
+        ${reorderHtml}
         <button class="sm" onclick="toggleRowConfig('${groupId}', '${row.id}')">${row.configOpen ? '▲ Done' : '⚙ Fields'}</button>
         <button class="danger sm" onclick="removeRow('${groupId}', '${row.id}')">✕</button>
       </div>
@@ -1143,10 +1340,52 @@ function renderTableRow(groupId, row) {
   </tr>`;
 }
 
+function renderSummaryRowsHtml(rows, visited = new Set()) {
+  return rows.map(row => {
+    const { rowTotal } = calculateRow(row, visited);
+    if (row.rowType === 'group') {
+      const targetGrp = state.groups.find(g => g.id === row.groupId);
+      const nextVisited = new Set(visited);
+      if (targetGrp) nextVisited.add(targetGrp.id);
+      const childHtml = (targetGrp && !visited.has(targetGrp.id))
+        ? `<div class="summary-nested-lines">${renderSummaryRowsHtml(targetGrp.rows, nextVisited)}</div>`
+        : '';
+      return `<div class="summary-item">
+        <div class="summary-nested-header">
+          <span>📦 ${escapeHtml(targetGrp ? targetGrp.name : 'Unknown Group')} <span class="badge">&times;${row.qty} included</span></span>
+          <span class="money">${formatMoney(rowTotal)}</span>
+        </div>
+        ${childHtml}
+      </div>`;
+    }
+    const ds = getDataset(row.datasetId);
+    const item = getItem(ds, row.itemId);
+    if (!ds || !item) return '';
+    const urlField = ds.fields.find(f => f.type === 'url' || f.name.toLowerCase() === 'url');
+    const rawUrl = urlField ? (item.values[urlField.id] || '').trim() : '';
+    const itemHref = rawUrl ? (/^https?:\/\//i.test(rawUrl) ? rawUrl : 'https://' + rawUrl) : '';
+    const nameHtml = itemHref
+      ? `<a href="${escapeHtml(itemHref)}" target="_blank" rel="noopener noreferrer" style="color:var(--primary); text-decoration:underline;">${escapeHtml(item.name)}</a>`
+      : escapeHtml(item.name);
+    const details = ds.fields
+      .filter(f => (row.visibleFields || []).includes(f.id) && f !== urlField)
+      .map(f => `<span class="summary-detail-tag"><strong>${escapeHtml(f.name)}:</strong> ${escapeHtml(item.values[f.id] ?? '—')}</span>`)
+      .join('');
+    return `<div class="summary-item">
+      <div class="summary-item-top">
+        <span>${row.qty} &times; ${nameHtml} <small style="color:var(--text-muted); font-weight:400;">(${escapeHtml(ds.name)})</small></span>
+        <span class="money">${formatMoney(rowTotal)}</span>
+      </div>
+      <div class="summary-item-details">${details}</div>
+    </div>`;
+  }).join('');
+}
+
 function renderSummaryView() {
-  if (state.groups.length === 0) return `<div class="empty-state">No saved groups available.</div>`;
+  const sortedGroups = getSortedGroups();
+  if (sortedGroups.length === 0) return `<div class="empty-state">No saved groups available.</div>`;
   const hiddenIds = Array.isArray(state.summaryHiddenGroupIds) ? state.summaryHiddenGroupIds : [];
-  const visibleGroups = state.groups.filter(g => !hiddenIds.includes(g.id));
+  const visibleGroups = sortedGroups.filter(g => !hiddenIds.includes(g.id));
 
   const dropdownMenuHtml = summaryDropdownOpen ? `
     <div class="summary-dropdown-menu" onclick="event.stopPropagation()">
@@ -1154,11 +1393,11 @@ function renderSummaryView() {
         <button class="sm" style="flex:1; justify-content:center;" onclick="setAllSummaryGroups(true)">All</button>
         <button class="sm" style="flex:1; justify-content:center;" onclick="setAllSummaryGroups(false)">None</button>
       </div>
-      ${state.groups.map(g => {
+      ${sortedGroups.map(g => {
         const checked = !hiddenIds.includes(g.id);
         return `<label class="summary-dropdown-item">
           <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleSummaryGroup('${g.id}')">
-          <span>${escapeHtml(g.name)}</span>
+          <span>${g.favourite ? '★ ' : ''}${escapeHtml(g.name)}</span>
         </label>`;
       }).join('')}
     </div>` : '';
@@ -1167,7 +1406,7 @@ function renderSummaryView() {
     <div class="summary-filter-bar">
       <div class="summary-dropdown">
         <button onclick="toggleSummaryDropdown(event)">
-          ☑ Groups in Summary (${visibleGroups.length}/${state.groups.length}) ▾
+          ☑ Groups in Summary (${visibleGroups.length}/${sortedGroups.length}) ▾
         </button>
         ${dropdownMenuHtml}
       </div>
@@ -1182,42 +1421,13 @@ function renderSummaryView() {
       const totals = calculateGroupTotals(grp);
       const itemsHtml = grp.rows.length === 0
         ? `<div style="color:var(--text-muted); font-size:0.9rem;">No choices in this group.</div>`
-        : grp.rows.map(row => {
-            const { rowTotal } = calculateRow(row);
-            if (row.rowType === 'group') {
-              const targetGrp = state.groups.find(g => g.id === row.groupId);
-              return `<div class="summary-item">
-                <div class="summary-item-top">
-                  <span>${row.qty} &times; 📦 ${escapeHtml(targetGrp ? targetGrp.name : 'Unknown Group')}</span>
-                  <span class="money">${formatMoney(rowTotal)}</span>
-                </div>
-              </div>`;
-            }
-            const ds = getDataset(row.datasetId);
-            const item = getItem(ds, row.itemId);
-            if (!ds || !item) return '';
-            const urlField = ds.fields.find(f => f.type === 'url' || f.name.toLowerCase() === 'url');
-            const rawUrl = urlField ? (item.values[urlField.id] || '').trim() : '';
-            const itemHref = rawUrl ? (/^https?:\/\//i.test(rawUrl) ? rawUrl : 'https://' + rawUrl) : '';
-            const nameHtml = itemHref
-              ? `<a href="${escapeHtml(itemHref)}" target="_blank" rel="noopener noreferrer" style="color:var(--primary); text-decoration:underline;">${escapeHtml(item.name)}</a>`
-              : escapeHtml(item.name);
-            const details = ds.fields
-              .filter(f => (row.visibleFields || []).includes(f.id) && f !== urlField)
-              .map(f => `<span class="summary-detail-tag"><strong>${escapeHtml(f.name)}:</strong> ${escapeHtml(item.values[f.id] ?? '—')}</span>`)
-              .join('');
-            return `<div class="summary-item">
-              <div class="summary-item-top">
-                <span>${row.qty} &times; ${nameHtml} <small style="color:var(--text-muted); font-weight:400;">(${escapeHtml(ds.name)})</small></span>
-                <span class="money">${formatMoney(rowTotal)}</span>
-              </div>
-              <div class="summary-item-details">${details}</div>
-            </div>`;
-          }).join('');
+        : renderSummaryRowsHtml(grp.rows, new Set([grp.id]));
+      const ratingBadge = grp.rating ? ` <span class="badge" style="color:#f59e0b;">${grp.rating}★</span>` : '';
+      const favIcon = grp.favourite ? `<span style="color:#f59e0b; margin-right:4px;">★</span>` : '';
 
       return `<div class="summary-card">
         <div>
-          <h3><span>${escapeHtml(grp.name)}</span><span class="badge">${totals.totalQty} items</span></h3>
+          <h3><span>${favIcon}${escapeHtml(grp.name)}${ratingBadge}</span><span class="badge">${totals.totalQty} items</span></h3>
           <div>${itemsHtml}</div>
         </div>
         <div class="summary-card-footer">
